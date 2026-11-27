@@ -1,0 +1,55 @@
+import base64
+import json
+import urllib.error
+
+import pytest
+
+from readmeradar import github
+
+
+class _FakeResponse:
+    def __init__(self, payload):
+        self._body = json.dumps(payload).encode("utf-8")
+
+    def read(self):
+        return self._body
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+def test_get_repo_parses_json(monkeypatch):
+    monkeypatch.setattr(github.urllib.request, "urlopen", lambda *a, **k: _FakeResponse({"name": "demo"}))
+    assert github.get_repo("octocat", "demo") == {"name": "demo"}
+
+
+def test_get_readme_text_decodes_base64(monkeypatch):
+    encoded = base64.b64encode(b"# hello").decode("ascii")
+    monkeypatch.setattr(github.urllib.request, "urlopen", lambda *a, **k: _FakeResponse({"content": encoded}))
+    assert github.get_readme_text("octocat", "demo") == "# hello"
+
+
+def test_get_readme_text_returns_none_on_404(monkeypatch):
+    def _raise(*a, **k):
+        raise urllib.error.HTTPError("url", 404, "not found", {}, None)
+
+    monkeypatch.setattr(github.urllib.request, "urlopen", _raise)
+    assert github.get_readme_text("octocat", "demo") is None
+
+
+def test_rate_limit_raises_github_error(monkeypatch):
+    def _raise(*a, **k):
+        raise urllib.error.HTTPError("url", 403, "forbidden", {}, None)
+
+    monkeypatch.setattr(github.urllib.request, "urlopen", _raise)
+    with pytest.raises(github.GithubError, match="rate limit"):
+        github.get_repo("octocat", "demo")
+
+
+def test_list_user_repos_stops_on_short_page(monkeypatch):
+    monkeypatch.setattr(github.urllib.request, "urlopen", lambda *a, **k: _FakeResponse([{"name": "a"}]))
+    repos = github.list_user_repos("octocat")
+    assert repos == [{"name": "a"}]

@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=65"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "readme-radar"
+version = "0.1.0"
+description = "Score any repo's first-impression health (README, license, tests, CI, topics) locally or on GitHub"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "mert-filinta-dev" }]
+keywords = ["github", "readme", "repo-health", "devtools", "cli"]
+dependencies = []
+
+[project.scripts]
+readmeradar = "readmeradar.cli:main"
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
