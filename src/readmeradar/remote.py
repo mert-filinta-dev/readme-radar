@@ -15,13 +15,16 @@ def snapshot_for_repo(owner: str, name: str) -> RepoSnapshot:
 
 
 def snapshots_for_user(username: str) -> list[tuple[dict, RepoSnapshot]]:
-    """Returns (raw_repo_json, snapshot) pairs for every non-fork public repo."""
+    """Returns (raw_repo_json, snapshot) pairs for every non-fork, non-profile public repo."""
     out = []
+    user_lower = username.lower()
     for repo_json in github.list_user_repos(username):
         if repo_json.get("fork"):
             continue
-        branch = repo_json.get("default_branch", "main")
         name = repo_json["name"]
+        if name.lower() == user_lower:
+            continue
+        branch = repo_json.get("default_branch", "main")
         tree_paths = github.get_tree_paths(username, name, branch)
         readme_text = github.get_readme_text(username, name)
         out.append((repo_json, from_github_api(repo_json, tree_paths, readme_text)))

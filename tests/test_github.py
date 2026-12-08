@@ -53,3 +53,19 @@ def test_list_user_repos_stops_on_short_page(monkeypatch):
     monkeypatch.setattr(github.urllib.request, "urlopen", lambda *a, **k: _FakeResponse([{"name": "a"}]))
     repos = github.list_user_repos("octocat")
     assert repos == [{"name": "a"}]
+
+
+def test_snapshots_for_user_skips_forks_and_profile_repo(monkeypatch):
+    from readmeradar import remote
+
+    fake_repos = [
+        {"name": "OctoCat", "fork": False, "default_branch": "main"},
+        {"name": "forked-lib", "fork": True, "default_branch": "main"},
+        {"name": "real-project", "fork": False, "default_branch": "main"},
+    ]
+    monkeypatch.setattr(github, "list_user_repos", lambda user: fake_repos)
+    monkeypatch.setattr(github, "get_tree_paths", lambda u, n, b: [])
+    monkeypatch.setattr(github, "get_readme_text", lambda u, n: "# Real Project")
+
+    pairs = remote.snapshots_for_user("octocat")
+    assert [repo["name"] for repo, _ in pairs] == ["real-project"]
